@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crux Vault · Climbing Video Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b1a10;
+  --panel:rgba(16,44,28,.94);
+  --panel2:#143a26;
+  --well:#0d2618;
+  --text:#ecf6e0;
+  --muted:#9fc4a5;
+  --accent:#9be34b;
+  --ring:#b8f55c;
+  --accent2:#3ec46d;
+  --orange:#ff9a1f;
+  --danger:#e8414b;
+  --chip:#245a3a;
+  --px:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:'VT323',ui-monospace,monospace;font-size:22px;line-height:1.15;color:var(--text);background:#0b2416;-webkit-font-smoothing:none}
+#bg{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;image-rendering:pixelated;z-index:-1;display:block}
+.h,.btn,.lbl,.tag,.badge,dialog .title{font-family:'Press Start 2P',ui-monospace,monospace;text-transform:uppercase}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 80px}
+.panel{background:var(--panel);box-shadow:var(--px),inset 0 -4px 0 0 rgba(0,0,0,.35),inset 0 4px 0 0 rgba(255,255,255,.07);margin:4px}
+.muted{color:var(--muted)}
+[hidden]{display:none !important}
+
+/* Buttons */
+.btn{font-size:11px;line-height:1.3;padding:12px 14px;margin:4px;border:none;cursor:pointer;background:var(--accent);color:var(--ink);
+  box-shadow:var(--px),inset -4px -4px 0 0 rgba(0,0,0,.25),inset 4px 4px 0 0 rgba(255,255,255,.35);white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(3px);box-shadow:var(--px),inset 4px 4px 0 0 rgba(0,0,0,.28)}
+.btn:disabled{opacity:.55;cursor:default;transform:none}
+.btn.ghost{background:var(--chip);color:var(--text);box-shadow:var(--px),inset -4px -4px 0 0 rgba(0,0,0,.3),inset 4px 4px 0 0 rgba(255,255,255,.12)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.green{background:var(--accent2)}
+.btn.sm{font-size:9px;padding:8px 10px}
+.btn.on{background:var(--accent);color:var(--ink)}
+:focus-visible{outline:4px dashed var(--ring);outline-offset:6px}
+
+/* Header */
+.top{display:flex;align-items:center;gap:18px 24px;flex-wrap:wrap;padding:18px 22px}
+.logo{display:flex;align-items:center;gap:16px}
+.logo canvas{width:56px;height:56px;image-rendering:pixelated}
+.logo h1{font-family:'Press Start 2P',monospace;font-size:22px;margin:0;color:var(--accent);text-shadow:4px 4px 0 var(--ink);letter-spacing:1px}
+.logo small{display:block;color:var(--muted);font-size:21px;margin-top:6px}
+.stats{display:flex;gap:6px 12px;flex-wrap:wrap;flex:1;justify-content:center}
+.stat{background:var(--well);padding:6px 12px;box-shadow:var(--px);margin:4px;min-width:96px}
+.stat b{font-family:'Press Start 2P',monospace;font-size:13px;color:var(--accent);display:block;margin-bottom:4px}
+.stat span{font-size:18px;color:var(--muted)}
+.top-actions{display:flex;gap:6px;align-items:center}
+
+/* Toolbar */
+.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;padding:16px 22px 18px;margin-top:28px}
+.tools .field{flex:1 1 150px;min-width:130px}
+.tools .field.search{flex:2 1 240px}
+.tools .field.range{flex:1.4 1 220px}
+.range-row{display:flex;gap:10px;align-items:center}
+.range-row span{color:var(--muted)}
+.lbl{display:block;font-size:9px;color:var(--muted);margin:0 0 8px;letter-spacing:.5px}
+input[type=text],input[type=search],input[type=date],input[type=number],textarea,select{
+  width:100%;font-family:'VT323',monospace;font-size:22px;line-height:1.1;background:#f2f9e4;color:var(--ink);border:none;border-radius:0;
+  padding:6px 10px;margin:4px 0;box-shadow:var(--px),inset 4px 4px 0 0 rgba(0,0,0,.12);appearance:none;-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h12v2H0zM2 2h8v2H2zM4 4h4v2H4z' fill='%230b1a10'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:32px;cursor:pointer}
+select:disabled{opacity:.45;cursor:default}
+textarea{resize:vertical;min-height:90px}
+input::placeholder,textarea::placeholder{color:#8f8a7c}
+/* Filter ring: pixel-stepped trace that closes around the field */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.ring{position:relative;display:block;flex:1;min-width:0}
+.ring::after{content:'';position:absolute;inset:-6px -10px;pointer-events:none;border:4px dashed var(--ring);opacity:0;
+  -webkit-mask:conic-gradient(from 0deg,#000 var(--a),transparent 0);mask:conic-gradient(from 0deg,#000 var(--a),transparent 0)}
+.ring:focus-within::after,.ring.active::after{opacity:1;--a:360deg}
+.ring:focus-within::after{animation:trace .75s steps(20,end) both}
+.ring.active::after{border-style:solid;border-color:var(--accent)}
+.ring.active:focus-within::after{border-style:dashed;border-color:var(--ring)}
+.ring input:focus-visible,.ring select:focus-visible{outline:none}
+.ring.active select,.ring.active input{background-color:#e3f7c6}
+@keyframes trace{from{--a:0deg}to{--a:360deg}}
+@media (prefers-reduced-motion:reduce){.ring:focus-within::after{animation:none}}
+.countline{display:flex;justify-content:space-between;align-items:center;margin:26px 4px 6px;gap:12px;flex-wrap:wrap}
+.countline .h{font-size:10px;color:var(--text);text-shadow:3px 3px 0 var(--ink)}
+
+/* Grid & cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:26px 26px;margin-top:14px}
+.card{display:flex;flex-direction:column;transition:transform .12s steps(2)}
+.card:hover{transform:translateY(-4px)}
+.thumb{position:relative;aspect-ratio:16/9;background:#000;border:none;padding:0;margin:0;cursor:pointer;overflow:hidden;display:block;width:100%}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb img.ph{image-rendering:pixelated}
+.thumb .play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,26,14,.35);opacity:0;transition:opacity .1s steps(2)}
+.thumb:hover .play,.thumb:focus-visible .play{opacity:1}
+.play i{width:48px;height:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h2v12H2zM4 1h2v10H4zM6 2h2v8H6zM8 3h2v6H8zM10 4h2v4h-2z' fill='%239be34b'/%3E%3Cpath d='M3 1h1v10H3z' fill='%23e6ffc4'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(4px 4px 0 #0b1a10)}
+.badge{text-transform:none;position:absolute;top:10px;left:10px;font-size:13px;padding:8px 9px;box-shadow:var(--px);margin:4px}
+.dur{position:absolute;bottom:8px;right:8px;background:rgba(8,26,14,.88);color:var(--text);padding:1px 8px;font-size:20px}
+.card .body{padding:14px 16px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:8px;padding:6px 7px;background:var(--chip);color:var(--text);line-height:1.2}
+.tag.sent{background:var(--accent2);color:var(--ink)}
+.tag.project{background:var(--orange);color:var(--ink)}
+.card h3{font-family:'Press Start 2P',monospace;font-size:12px;line-height:1.55;margin:4px 0 0;word-break:break-word}
+.meta{color:var(--muted);font-size:20px}
+.desc{margin:0;font-size:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.actions{margin-top:auto;display:flex;gap:6px;justify-content:flex-end;padding-top:4px}
+
+.empty{text-align:center;padding:46px 22px 50px;margin-top:22px}
+.empty .h{font-size:14px;color:var(--accent);line-height:1.7;margin:0 0 14px}
+.empty p{margin:0 0 22px;color:var(--muted)}
+.footer{margin-top:40px;text-align:center;font-size:19px;color:var(--text);text-shadow:2px 2px 0 var(--ink)}
+.footer span{display:inline-block;background:rgba(8,26,14,.72);padding:4px 10px}
+
+/* Dialogs */
+dialog{border:none;padding:0;background:var(--panel2);color:var(--text);box-shadow:var(--px),0 12px 0 0 rgba(0,0,0,.35);width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto}
+dialog.wide{width:min(1000px,calc(100vw - 32px))}
+dialog.small{width:min(480px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(4,16,9,.8)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 20px;background:var(--ink);position:sticky;top:0;z-index:2}
+.dlg-head .title{font-size:12px;color:var(--accent);line-height:1.5;word-break:break-word}
+.dlg-body{padding:22px}
+.dlg-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:0 22px 22px;flex-wrap:wrap}
+.dlg-foot .grow{flex:1}
+.err{color:#ff8a92;font-size:20px;min-height:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
+.full{grid-column:1/-1}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}.logo h1{font-size:16px}.top{justify-content:center}}
+.seg{display:flex;gap:4px 6px;flex-wrap:wrap}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.seg span{display:inline-block;font-family:'Press Start 2P',monospace;font-size:10px;padding:10px 12px;margin:4px;background:var(--chip);color:var(--text);
+  box-shadow:var(--px),inset -4px -4px 0 0 rgba(0,0,0,.3)}
+.seg input:checked+span{background:var(--accent);color:var(--ink);box-shadow:var(--px),inset 4px 4px 0 0 rgba(0,0,0,.2)}
+.seg input:focus-visible+span{outline:4px dashed var(--accent);outline-offset:4px}
+.drop{display:flex;gap:18px;align-items:center;padding:18px;background:var(--well);box-shadow:var(--px);margin:4px;cursor:pointer;
+  outline:4px dashed #3f7f57;outline-offset:-12px;min-height:118px}
+.drop:focus-visible{outline-color:var(--accent)}
+.drop.over{background:#1d4a30;outline-color:var(--accent)}
+.drop img{width:168px;aspect-ratio:16/9;object-fit:cover;background:#000;flex:none;box-shadow:var(--px);margin:4px}
+.drop .h{font-size:10px;line-height:1.7;word-break:break-all}
+.drop .muted{font-size:20px;margin-top:6px}
+
+.player video{width:100%;max-height:64vh;background:#000;display:block}
+.pctl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:14px}
+.pctl .lbl{margin:0 6px 0 0}
+.pinfo{display:flex;flex-direction:column;gap:10px}
+.pinfo .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pinfo .badge{position:static;display:inline-block}
+.pinfo .desc{-webkit-line-clamp:unset;display:block;font-size:22px;color:var(--text)}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--accent);color:var(--ink);font-family:'Press Start 2P',monospace;font-size:10px;
+  padding:12px 16px;box-shadow:var(--px);z-index:50;pointer-events:none}
+.banner{background:var(--danger);color:#fff;padding:12px 16px;margin:20px 4px 0;box-shadow:var(--px)}
+@media (prefers-reduced-motion:reduce){.card,.card:hover{transition:none;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header class="top panel">
+    <div class="logo">
+      <canvas id="logo" width="16" height="16" aria-hidden="true"></canvas>
+      <div>
+        <h1>CRUX VAULT</h1>
+        <small>your climbing tape archive</small>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="top-actions">
+      <button class="btn ghost sm" id="nightBtn" type="button">NIGHT</button>
+      <button class="btn" id="addBtn" type="button">+ UPLOAD</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="tools panel" aria-label="Filters">
+    <div class="field search">
+      <label class="lbl" for="q">SEARCH</label>
+      <span class="ring" data-k="q"><input type="search" id="q" placeholder="title, place, notes…"></span>
+    </div>
+    <div class="field">
+      <label class="lbl" for="fDisc">DISCIPLINE</label>
+      <span class="ring" data-k="disc"><select id="fDisc">
+        <option value="all">ALL</option>
+        <option value="boulder">BOULDER</option>
+        <option value="sport">SPORT</option>
+      </select></span>
+    </div>
+    <div class="field range">
+      <span class="lbl" id="rangeLbl">GRADE RANGE</span>
+      <div class="range-row">
+        <span class="ring" data-k="min"><select id="fMin" aria-label="Minimum grade" disabled></select></span>
+        <span>–</span>
+        <span class="ring" data-k="max"><select id="fMax" aria-label="Maximum grade" disabled></select></span>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl" for="fSetting">SETTING</label>
+      <span class="ring" data-k="setting"><select id="fSetting">
+        <option value="all">ALL</option>
+        <option value="gym">GYM</option>
+        <option value="outdoor">OUTDOOR</option>
+      </select></span>
+    </div>
+    <div class="field">
+      <label class="lbl" for="fStatus">STATUS</label>
+      <span class="ring" data-k="status"><select id="fStatus">
+        <option value="all">ALL</option>
+        <option value="sent">SENT</option>
+        <option value="project">PROJECT</option>
+      </select></span>
+    </div>
+    <div class="field">
+      <label class="lbl" for="fSort">SORT</label>
+      <span class="ring" data-k="sort"><select id="fSort">
+        <option value="new">NEWEST</option>
+        <option value="old">OLDEST</option>
+        <option value="hard">HARDEST</option>
+        <option value="easy">EASIEST</option>
+        <option value="az">TITLE A–Z</option>
+      </select></span>
+    </div>
+    <button class="btn ghost sm" id="resetBtn" type="button">RESET</button>
+  </section>
+
+  <div class="countline">
+    <span class="h" id="count"></span>
+  </div>
+
+  <main id="grid" class="grid" aria-live="polite"></main>
+
+  <section id="empty" class="empty panel" hidden>
+    <p class="h" id="emptyTitle">NO CLIMBS YET</p>
+    <p id="emptyText">Upload your first send or project. Drop a video anywhere on the page or hit the button.</p>
+    <button class="btn" id="emptyBtn" type="button">+ UPLOAD VIDEO</button>
+  </section>
+
+  <div class="footer"><span id="storage">Videos are stored only in this browser on this computer.</span></div>
+</div>
+
+<!-- Add / edit -->
+<dialog id="formDlg" aria-labelledby="formTitle">
+  <form id="climbForm" novalidate>
+    <div class="dlg-head">
+      <span class="title" id="formTitle">NEW CLIMB</span>
+      <button type="button" class="btn ghost sm" data-close aria-label="Close">X</button>
+    </div>
+    <div class="dlg-body grid2">
+      <div class="full">
+        <span class="lbl">VIDEO</span>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose video file">
+          <img id="dropThumb" alt="" hidden>
+          <div>
+            <div class="h" id="dropText">DROP VIDEO HERE<br>OR CLICK TO BROWSE</div>
+            <div class="muted" id="dropInfo">MP4 · MOV · WEBM</div>
+          </div>
+        </div>
+        <input type="file" id="fFile" accept="video/*" hidden>
+      </div>
+      <div class="full">
+        <label class="lbl" for="fTitle">TITLE *</label>
+        <input type="text" id="fTitle" maxlength="90" placeholder="e.g. The pink crimp line" autocomplete="off">
+      </div>
+      <div class="full">
+        <label class="lbl" for="fDesc">DESCRIPTION</label>
+        <textarea id="fDesc" maxlength="2000" placeholder="Beta, crux, conditions, what to try next…"></textarea>
+      </div>
+      <div>
+        <span class="lbl">DISCIPLINE</span>
+        <div class="seg">
+          <label><input type="radio" name="disc" value="boulder" checked><span>BOULDER</span></label>
+          <label><input type="radio" name="disc" value="sport"><span>SPORT</span></label>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="fGrade" id="gradeLbl">GRADE (FONT)</label>
+        <select id="fGrade"></select>
+      </div>
+      <div>
+        <span class="lbl">SETTING</span>
+        <div class="seg">
+          <label><input type="radio" name="setting" value="gym" checked><span>GYM</span></label>
+          <label><input type="radio" name="setting" value="outdoor"><span>OUTDOOR</span></label>
+        </div>
+      </div>
+      <div>
+        <label class="lbl" for="fPlace" id="placeLbl">GYM NAME</label>
+        <input type="text" id="fPlace" maxlength="80" autocomplete="off">
+      </div>
+      <div>
+        <span class="lbl">STATUS</span>
+        <div class="seg">
+          <label><input type="radio" name="status" value="project" checked><span>PROJECT</span></label>
+          <label><input type="radio" name="status" value="sent"><span>SENT</span></label>
+        </div>
+      </div>
+      <div class="grid2" style="gap:0 16px">
+        <div>
+          <label class="lbl" for="fDate">DATE</label>
+          <input type="date" id="fDate">
+        </div>
+        <div>
+          <label class="lbl" for="fAttempts">TRIES</label>
+          <input type="number" id="fAttempts" min="1" max="999" placeholder="–">
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <span class="err grow" id="formErr" role="alert"></span>
+      <button type="button" class="btn ghost" data-close>CANCEL</button>
+      <button type="submit" class="btn green" id="saveBtn">SAVE</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Player -->
+<dialog id="playDlg" class="wide player" aria-labelledby="pTitle">
+  <div class="dlg-head">
+    <span class="title" id="pTitle"></span>
+    <button type="button" class="btn ghost sm" data-close aria-label="Close">X</button>
+  </div>
+  <video id="pVideo" controls playsinline></video>
+  <div class="dlg-body">
+    <div class="pctl">
+      <span class="lbl">SPEED</span>
+      <button class="btn ghost sm" data-speed="0.25" type="button">0.25X</button>
+      <button class="btn ghost sm" data-speed="0.5" type="button">0.5X</button>
+      <button class="btn ghost sm" data-speed="1" type="button">1X</button>
+      <button class="btn ghost sm" id="loopBtn" type="button">LOOP</button>
+    </div>
+    <div class="err" id="pErr" role="alert"></div>
+    <div class="pinfo" id="pInfo"></div>
+  </div>
+  <div class="dlg-foot">
+    <a class="btn ghost sm grow-not" id="pDownload" href="#" download style="text-decoration:none">DOWNLOAD</a>
+    <span class="grow"></span>
+    <button class="btn danger sm" id="pDelete" type="button">DELETE</button>
+    <button class="btn sm" id="pEdit" type="button">EDIT</button>
+  </div>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="confirmDlg" class="small" aria-labelledby="cTitle">
+  <form method="dialog">
+    <div class="dlg-head"><span class="title" id="cTitle">ARE YOU SURE?</span></div>
+    <div class="dlg-body"><p id="cMsg" style="margin:0"></p></div>
+    <div class="dlg-foot">
+      <button class="btn ghost" value="no">KEEP IT</button>
+      <button class="btn danger" value="yes">DELETE</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const fmtDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${+d} ${MON[+m - 1] || ''} ${y}`; };
+const fmtSize = b => { if (!b && b !== 0) return ''; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? b.toFixed(b < 10 ? 1 : 0) : b) + ' ' + u[i]; };
+const fmtDur = s => { if (!s || !isFinite(s)) return ''; s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const prefs = (() => { let p = {}; try { p = JSON.parse(localStorage.getItem('cruxvault.prefs') || '{}') || {}; } catch (e) {} return {
+  get: (k, d) => (k in p ? p[k] : d),
+  set: (k, v) => { p[k] = v; try { localStorage.setItem('cruxvault.prefs', JSON.stringify(p)); } catch (e) {} }
+}; })();
+
+/* ---------- grades ---------- */
+const FONT = (() => { const g = ['3', '4', '4+', '5', '5+']; for (let n = 6; n <= 8; n++) for (const l of 'ABC') g.push(n + l, n + l + '+'); g.push('9A'); return g; })();
+const FRENCH = (() => { const g = ['3']; for (let n = 4; n <= 9; n++) for (const l of 'abc') g.push(n + l, n + l + '+'); g.pop(); return g; })();
+const SCALES = { boulder: FONT, sport: FRENCH };
+const SCALE_NAME = { boulder: 'FONT', sport: 'FRENCH' };
+const DEFAULT_GRADE = { boulder: '6A', sport: '6a' };
+const GC = ['#3ec46d', '#9bd43a', '#f2d23c', '#ffb000', '#ff7a1a', '#e8414b', '#c2338f', '#7a3cc7', '#2b2b3a'];
+const gIdx = (d, g) => SCALES[d] ? SCALES[d].indexOf(g) : -1;
+function gradeBadge(d, g) {
+  const s = SCALES[d] || FONT; const i = Math.max(0, s.indexOf(g));
+  const ci = Math.min(GC.length - 1, Math.floor(i / (s.length - 1) * GC.length));
+  return el('span', { class: 'badge', text: g, title: `${d === 'sport' ? 'French' : 'Font'} ${g}`, style: `background:${GC[ci]};color:${ci <= 4 ? '#14121f' : '#fff'}` });
+}
+
+/* ---------- IndexedDB ---------- */
+const DB = (() => {
+  let dbp;
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('IndexedDB not available'));
+      const r = indexedDB.open('crux-vault', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('climbs')) d.createObjectStore('climbs', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('videos')) d.createObjectStore('videos', { keyPath: 'id' });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => rej(new Error('Database blocked by another tab'));
+    });
+    return dbp;
+  }
+  const done = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Transaction aborted')); });
+  return {
+    async all() { const d = await open(); return req(d.transaction('climbs').objectStore('climbs').getAll()); },
+    async save(meta, blob) {
+      const d = await open(); const t = d.transaction(['climbs', 'videos'], 'readwrite');
+      t.objectStore('climbs').put(meta);
+      if (blob) t.objectStore('videos').put({ id: meta.id, blob });
+      return done(t);
+    },
+    async video(id) { const d = await open(); const r = await req(d.transaction('videos').objectStore('videos').get(id)); return r && r.blob; },
+    async del(id) {
+      const d = await open(); const t = d.transaction(['climbs', 'videos'], 'readwrite');
+      t.objectStore('climbs').delete(id); t.objectStore('videos').delete(id);
+      return done(t);
+    }
+  };
+})();
+
+/* ---------- pixel mountain scene with climbers ---------- */
+const Scene = (() => {
+  const W = 320, H = 180;
+  const cv = $('#bg'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const PAL = {
+    day: {
+      sky: ['#3b8bc4', '#4f9fcf', '#68b5d6', '#86c8da', '#a7d9d6', '#c8e6cf', '#e4efc2'],
+      sun: '#ffd25a', halo: 'rgba(255,240,170,.55)', cloud: '#ffffff', cloudSh: '#d2e6dc',
+      layers: [
+        { base: '#6e9a95', lit: '#88b4ab', snow: '#f0f7f2', snowSh: '#c9dcd6' },
+        { base: '#3f7759', lit: '#549272', snow: '#f8fcf7', snowSh: '#cfe0d6' },
+        { base: '#2f7a3c', lit: '#46984e' }
+      ],
+      tree: '#1b5229', treeLit: '#27693a', ground: '#1c5226',
+      rock: { base: '#8d897d', lit: '#aba596', dark: '#6a665c', moss: '#5f9a3e', chalk: '#ffffff' },
+      cliff: { base: '#b3a483', lit: '#cdbf9d', dark: '#8a7d62', moss: '#5f9a3e', grass: '#4c9a3a' },
+      pad: '#2f6fd0', padSh: '#214f96', bolt: '#e6e6e6', draw: '#9be34b', rope: '#ffd23c'
+    },
+    night: {
+      sky: ['#04101a', '#071722', '#0b1f2c', '#112a35', '#183540', '#21424a', '#2c5050'],
+      sun: '#f2eed6', halo: 'rgba(190,220,200,.3)', cloud: '#2c4a48', cloudSh: '#213b39',
+      layers: [
+        { base: '#1f3a3d', lit: '#28484a', snow: '#93b4b0', snowSh: '#6e8f8c' },
+        { base: '#16302a', lit: '#1d3c34', snow: '#b6cec8', snowSh: '#83a19a' },
+        { base: '#0f2a1b', lit: '#143522' }
+      ],
+      tree: '#07170e', treeLit: '#0c2215', ground: '#06140c',
+      rock: { base: '#3a3d3c', lit: '#4a4e4c', dark: '#2a2c2b', moss: '#1f3d22', chalk: '#9fa8a4' },
+      cliff: { base: '#4a4639', lit: '#5b5646', dark: '#36332a', moss: '#1f3d22', grass: '#173a1c' },
+      pad: '#1d3f70', padSh: '#142b4d', bolt: '#9aa0a0', draw: '#5c8a2c', rope: '#b89a2a'
+    }
+  };
+  const LAYERS = [
+    { seed: 11, base: 86, amp: 92, rough: .53, snowY: 74 },
+    { seed: 23, base: 116, amp: 78, rough: .55, snowY: 98 },
+    { seed: 5, base: 148, amp: 34, rough: .5, snowY: 0 }
+  ];
+  function ridge(seed, base, amp, rough) {
+    const N = 512, a = new Float32Array(N + 1), r = rng(seed);
+    a[0] = base + (r() - .5) * amp * .6; a[N] = base + (r() - .5) * amp * .6;
+    let step = N, sc = amp;
+    while (step > 1) {
+      const half = step / 2;
+      for (let i = half; i < N; i += step) a[i] = (a[i - half] + a[i + half]) / 2 + (r() - .5) * sc;
+      sc *= rough; step = half;
+    }
+    const out = new Int16Array(W);
+    for (let x = 0; x < W; x++) out[x] = Math.max(16, Math.min(H, Math.round(a[Math.floor(x * N / W)])));
+    return out;
+  }
+  const ridges = LAYERS.map(L => ridge(L.seed, L.base, L.amp, L.rough));
+  const treeR = rng(77);
+  const trees = [];
+  for (let i = 0; i < 46; i++) { const x = Math.floor(treeR() * W); trees.push({ x, y: ridges[2][x] + 4 + Math.floor(treeR() * 26), h: 7 + Math.floor(treeR() * 9) }); }
+  for (let x = -4; x < W; x += 7 + Math.floor(treeR() * 6)) trees.push({ x, y: H - 1 - Math.floor(treeR() * 3), h: 12 + Math.floor(treeR() * 10) });
+  trees.sort((a, b) => a.y - b.y);
+  const starR = rng(3);
+  const stars = Array.from({ length: 90 }, () => ({ x: Math.floor(starR() * W), y: Math.floor(starR() * 110), p: starR() * 6.28 }));
+  const cloudR = rng(9);
+  const clouds = Array.from({ length: 6 }, () => ({ x: cloudR() * W, y: 18 + Math.floor(cloudR() * 60), w: 18 + Math.floor(cloudR() * 26), s: 1.2 + cloudR() * 2.2 }));
+
+  /* --- boulders & sport crag --- */
+  const BOULDERS = [
+    { cx: 30, top: 141, k: 18, x0: 4, x1: 56, pad: [44, 16],
+      path: [[9, 162], [12, 156], [15, 150], [18, 145], [21, 140], [24, 136]], stand: [27, 133], land: [48, 170], home: [7, 170],
+      col: { h: '#ff9a1f', s: '#f1c27d', t: '#e8414b', p: '#26303a', b: '#3a2a1a' }, offset: 0 },
+    { cx: 212, top: 150, k: 14, x0: 192, x1: 232, pad: [192, 14],
+      path: [[222, 163], [219, 158], [216, 153], [213, 148], [210, 144]], stand: [209, 142], land: [197, 170], home: [225, 170],
+      col: { h: '#ffd23c', s: '#c68b59', t: '#3a7bd5', p: '#3a2f2a', b: '#1d1d1d' }, offset: 3700 }
+  ];
+  const rockTop = (b, x) => Math.round(b.top + (x - b.cx) * (x - b.cx) / b.k);
+  const CRAG = { bx: 290, bolts: [156, 140, 124, 108, 92, 76, 62], wob: [0, 1, -1, 0, 1, 0, -1], anchor: 48,
+    belay: [275, 170], start: 170, topY: 44,
+    col: { h: '#ffffff', s: '#f1c27d', t: '#ff9a1f', p: '#2a3a5a', b: '#1d1d1d' },
+    bcol: { h: '#e8414b', s: '#e0ac69', t: '#7a3cc7', p: '#26303a', b: '#1d1d1d' } };
+  const cliffEdge = y => 268 + Math.round(Math.sin(y * .11) * 3 + Math.sin(y * .31 + 1) * 1.5) + (y < 56 ? Math.round((56 - y) * .9) : 0);
+
+  function buildMountains(p) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    LAYERS.forEach((L, li) => {
+      const col = p.layers[li], r = ridges[li], jr = rng(L.seed + 101);
+      for (let x = 0; x < W; x++) {
+        const top = r[x];
+        const lit = (r[Math.min(W - 1, x + 2)] - r[Math.max(0, x - 2)]) > 0;
+        g.fillStyle = lit ? col.lit : col.base; g.fillRect(x, top, 1, H - top);
+        if (L.snowY) {
+          const sl = L.snowY + Math.round(Math.sin(x * .35 + li) * 2 + jr() * 2);
+          if (top < sl) { g.fillStyle = lit ? col.snow : col.snowSh; g.fillRect(x, top, 1, sl - top); }
+        }
+      }
+    });
+    g.fillStyle = p.ground; g.fillRect(0, H - 6, W, 6);
+    for (const t of trees) {
+      for (let row = 0; row < t.h; row++) {
+        const half = Math.floor((row % Math.ceil(t.h / 2.2) + row / 2.4) * .55);
+        g.fillStyle = p.tree; g.fillRect(t.x - half, t.y - t.h + row, half + 1, 1);
+        g.fillStyle = p.treeLit; g.fillRect(t.x + 1, t.y - t.h + row, half, 1);
+      }
+      g.fillStyle = p.tree; g.fillRect(t.x, t.y, 1, 2);
+    }
+    // sport crag
+    const cr = rng(42), C = p.cliff;
+    const colTop = new Int16Array(W).fill(H);
+    for (let y = 40; y < H; y++) {
+      const e = cliffEdge(y);
+      for (let x = e; x < W; x++) {
+        if (colTop[x] === H) colTop[x] = y;
+        let f = x - e < 2 ? C.lit : C.base;
+        if (Math.sin(x * .9 + y * .23) > .96 || cr() < .03) f = C.dark;
+        if (Math.sin(x * .5 + y * .3) + Math.sin(y * .07) > 1.7) f = C.moss;
+        g.fillStyle = f; g.fillRect(x, y, 1, 1);
+      }
+    }
+    g.fillStyle = C.grass;
+    for (let x = 0; x < W; x++) if (colTop[x] < H) g.fillRect(x, colTop[x] - 1, 1, 2 + (x % 3 === 0 ? 1 : 0));
+    g.fillStyle = p.bolt;
+    CRAG.bolts.forEach((y, i) => g.fillRect(CRAG.bx + CRAG.wob[i], y, 1, 1));
+    g.fillRect(CRAG.bx - 1, CRAG.anchor, 3, 1);
+    // boulders
+    for (const b of BOULDERS) {
+      const R = p.rock, rr = rng(b.cx);
+      for (let x = b.x0; x <= b.x1; x++) {
+        const top = rockTop(b, x);
+        if (top >= H - 1) continue;
+        for (let y = top; y < H; y++) {
+          let f = x > b.cx + 2 ? R.lit : R.base;
+          if (y - top < 1) f = R.lit;
+          if (y >= H - 3 || (x < b.cx - 8 && (x + y) % 7 === 0 && rr() < .5)) f = R.dark;
+          if (y - top < 3 && Math.sin(x * .8) > .6) f = R.moss;
+          g.fillStyle = f; g.fillRect(x, y, 1, 1);
+        }
+      }
+      g.fillStyle = R.chalk;
+      for (const [x, y] of b.path) { g.fillRect(x + 1, y + 1, 1, 1); g.fillRect(x + 4, y + 2, 1, 1); }
+      g.fillStyle = p.pad; g.fillRect(b.pad[0], H - 5, b.pad[1], 3);
+      g.fillStyle = p.padSh; g.fillRect(b.pad[0], H - 2, b.pad[1], 1);
+    }
+    return c;
+  }
+  const mountains = { day: buildMountains(PAL.day), night: buildMountains(PAL.night) };
+
+  /* --- sprites (6x8). h helmet, s skin, t shirt, p pants, b boots --- */
+  const mirror = f => f.map(r => [...r].reverse().join(''));
+  const SPR = {
+    A: ['s.....', 't.hh..', '.tttt.', '..tt.t', '..pp.s', '.p..p.', '.p..b.', 'b.....'],
+    S: ['..hh..', '..ss..', '.tttt.', 't.tt.t', 's.pp.s', '..pp..', '..pp..', '.b..b.'],
+    W: ['..hh..', '..ss..', '.tttt.', 't.tt.t', 's.pp.s', '.p..p.', 'p....p', 'b....b'],
+    J: ['s....s', 't.hh.t', '.tttt.', '..tt..', '..pp..', '.p..p.', '.b..b.', '......']
+  };
+  SPR.B = mirror(SPR.A);
+  function sprite(g, f, x, y, c) {
+    x = Math.round(x); y = Math.round(y);
+    for (let j = 0; j < f.length; j++) for (let i = 0; i < 6; i++) {
+      const ch = f[j][i]; if (ch === '.') continue;
+      g.fillStyle = c[ch]; g.fillRect(x + i, y + j, 1, 1);
+    }
+  }
+  function line(g, x0, y0, x1, y1) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (let n = 0; n < 400; n++) {
+      g.fillRect(x0, y0, 1, 1);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  function boulderPose(b, t) {
+    const STEP = 560, seq = [b.home, ...b.path, b.stand];
+    const climbT = (seq.length - 1) * STEP, topT = 1800, jumpT = 520, landT = 800;
+    const dist = Math.abs(b.home[0] - b.land[0]), walkT = Math.ceil(dist / 2) * 150;
+    let u = (t + b.offset) % (climbT + topT + jumpT + landT + walkT);
+    if (u < climbT) { const i = Math.floor(u / STEP); const last = i === seq.length - 2; return { x: seq[i + 1][0], y: seq[i + 1][1], f: last ? SPR.S : (i % 2 ? SPR.B : SPR.A) }; }
+    u -= climbT;
+    if (u < topT) return { x: b.stand[0], y: b.stand[1], f: (u > 500 && u < 1200) ? SPR.J : SPR.S };
+    u -= topT;
+    if (u < jumpT) {
+      const k = Math.floor(u / jumpT * 6) / 6;
+      return { x: b.stand[0] + (b.land[0] - b.stand[0]) * k, y: b.stand[1] + (b.land[1] - b.stand[1]) * k - 10 * Math.sin(Math.PI * k), f: SPR.J };
+    }
+    u -= jumpT;
+    if (u < landT) return { x: b.land[0], y: b.land[1] + (u < 160 ? 1 : 0), f: SPR.S };
+    u -= landT;
+    const k = Math.floor(u / 150), dir = Math.sign(b.home[0] - b.land[0]);
+    return { x: b.land[0] + dir * Math.min(dist, k * 2), y: b.land[1], f: k % 2 ? SPR.W : SPR.S };
+  }
+
+  function drawCrag(g, p, t) {
+    const R = CRAG, STEP = 250, steps = (R.start - R.topY) / 2;
+    const climbT = steps * STEP, topT = 1600, lowerT = 5200, restT = 2200;
+    let u = t % (climbT + topT + lowerT + restT);
+    let x = R.bx - 3, y, f, phase;
+    if (u < climbT) { const k = Math.floor(u / STEP); y = R.start - 2 * k; x += (k % 4 < 2 ? 0 : 1); f = k % 2 ? SPR.B : SPR.A; phase = 'climb'; }
+    else if ((u -= climbT) < topT) { y = R.topY; f = (u > 400 && u < 1000) ? SPR.J : SPR.A; phase = 'top'; }
+    else if ((u -= topT) < lowerT) { y = R.topY + Math.floor((R.start - R.topY) * u / lowerT / 2) * 2; f = SPR.S; phase = 'lower'; }
+    else { y = R.start; f = SPR.S; phase = 'rest'; }
+    const tie = [x + 3, y + 3], hands = [R.belay[0] + 5, R.belay[1] + 4];
+    // quickdraws: clipped below the climber while climbing; not yet cleaned below while lowering
+    g.fillStyle = p.draw;
+    const clipped = [];
+    R.bolts.forEach((by, i) => { if (phase !== 'rest' && by > y + 4) { clipped.push([R.bx + R.wob[i], by + 2]); g.fillRect(R.bx + R.wob[i], by + 1, 1, 2); } });
+    g.fillStyle = p.rope;
+    if (phase === 'climb') {
+      let prev = hands;
+      for (const c of clipped) { line(g, prev[0], prev[1], c[0], c[1]); prev = c; }
+      line(g, prev[0], prev[1], tie[0], tie[1]);
+    } else if (phase === 'top' || phase === 'lower') {
+      line(g, hands[0], hands[1], R.bx, R.anchor + 1); line(g, R.bx, R.anchor + 1, tie[0], tie[1]);
+    } else line(g, hands[0], hands[1], tie[0], tie[1]);
+    sprite(g, phase === 'climb' || phase === 'lower' ? SPR.S : SPR.W, R.belay[0], R.belay[1], R.bcol);
+    sprite(g, f, x, y, R.col);
+  }
+
+  function circle(g, cx, cy, r, color) {
+    g.fillStyle = color;
+    for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, 2 * w + 1, 1); }
+  }
+  let mode = 'day', t0 = 0;
+  function draw(t) {
+    const p = PAL[mode], g = ctx;
+    const n = p.sky.length, bh = Math.ceil(128 / n);
+    for (let i = 0; i < n; i++) { g.fillStyle = p.sky[i]; g.fillRect(0, i * bh, W, bh + 1); }
+    g.fillStyle = p.sky[n - 1]; g.fillRect(0, n * bh, W, H);
+    for (let i = 1; i < n; i++) {
+      const y = i * bh; g.fillStyle = p.sky[i];
+      for (let x = 0; x < W; x += 2) g.fillRect(x + (i & 1), y - 1, 1, 1);
+      for (let x = 0; x < W; x += 4) g.fillRect(x + 1, y - 2, 1, 1);
+    }
+    if (mode === 'night') {
+      for (const s of stars) { const b = Math.sin(t / 700 + s.p); if (b > -.4) { g.fillStyle = b > .6 ? '#ffffff' : '#9fc4b8'; g.fillRect(s.x, s.y, 1, 1); } }
+      circle(g, 252, 34, 12, p.halo); circle(g, 252, 34, 9, p.sun);
+      g.fillStyle = '#cfcab0'; g.fillRect(248, 30, 3, 2); g.fillRect(254, 37, 2, 2); g.fillRect(250, 38, 1, 1);
+    } else {
+      circle(g, 252, 38, 15, p.halo); circle(g, 252, 38, 11, p.sun);
+      g.fillStyle = '#fff0a8'; g.fillRect(247, 31, 4, 2);
+    }
+    for (const c of clouds) {
+      const x = Math.round(c.x), y = c.y, w = c.w;
+      g.fillStyle = p.cloud;
+      g.fillRect(x, y, w, 4); g.fillRect(x + 3, y - 3, Math.round(w * .5), 3); g.fillRect(x + Math.round(w * .42), y - 5, Math.round(w * .3), 5);
+      g.fillStyle = p.cloudSh; g.fillRect(x + 1, y + 4, w - 2, 1);
+    }
+    g.drawImage(mountains[mode], 0, 0);
+    drawCrag(g, p, t);
+    for (const b of BOULDERS) { const s = boulderPose(b, t); sprite(g, s.f, s.x, s.y, b.col); }
+  }
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STILL_T = 7000;
+  function loop(t) {
+    if (!t0) t0 = t;
+    const dt = t - t0;
+    if (dt >= 90) {
+      t0 = t;
+      for (const c of clouds) { c.x += c.s * dt / 1000; if (c.x > W + 4) c.x = -c.w - 10; }
+      draw(t);
+    }
+    requestAnimationFrame(loop);
+  }
+  draw(STILL_T);
+  if (!still) requestAnimationFrame(loop);
+  return {
+    setNight(b) { mode = b ? 'night' : 'day'; draw(still ? STILL_T : performance.now()); },
+    snapshot() { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(cv, 0, 0); return c.toDataURL('image/png'); },
+    _draw: draw
+  };
+})();
+let PLACEHOLDER = Scene.snapshot();
+
+/* logo: tiny pixel peak with flag */
+(() => {
+  const g = $('#logo').getContext('2d');
+  const C = { o: '#0b1a10', m: '#3f7759', l: '#5fa07a', w: '#f8fcf7', f: '#ff9a1f', p: '#ecf6e0' };
+  const art = [
+    '..........pf....',
+    '..........pff...',
+    '..........p.....',
+    '.........owo....',
+    '........owwwo...',
+    '.......owwlwwo..',
+    '......owmwlllo..',
+    '...o.ommmllllo..',
+    '..owommmmmllllo.',
+    '.owwwmmmmmmllllo',
+    '.omwmmmmmmmmlllo',
+    'ommmmmmmmmmmmllo',
+    'ommmmmmmmmmmmmlo',
+    'oooooooooooooooo'
+  ];
+  art.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) { g.fillStyle = C[ch]; g.fillRect(x, y + 1, 1, 1); } }));
+})();
+
+/* ---------- thumbnails ---------- */
+function makeThumb(blob) {
+  return new Promise(res => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const url = URL.createObjectURL(blob);
+    let finished = false, dur = null;
+    const finish = thumb => {
+      if (finished) return; finished = true; clearTimeout(to);
+      v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url);
+      res({ thumb, duration: dur });
+    };
+    const to = setTimeout(() => finish(null), 10000);
+    v.onloadedmetadata = () => {
+      dur = isFinite(v.duration) ? v.duration : null;
+      v.currentTime = dur ? Math.min(dur * 0.3, 4) : 0.5;
+    };
+    v.onseeked = () => {
+      try {
+        const vw = v.videoWidth, vh = v.videoHeight;
+        if (!vw || !vh) return finish(null);
+        const sc = 480 / Math.max(vw, vh);
+        const c = document.createElement('canvas'); c.width = Math.round(vw * sc); c.height = Math.round(vh * sc);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        finish(c.toDataURL('image/jpeg', .78));
+      } catch (e) { finish(null); }
+    };
+    v.onerror = () => finish(null);
+    v.src = url;
+  });
+}
+
+/* ---------- state ---------- */
+let items = [];
+const F = { q: '', disc: 'all', setting: 'all', status: 'all', min: '', max: '', sort: 'new' };
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ---------- filtering & rendering ---------- */
+function filtered() {
+  const q = F.q.trim().toLowerCase();
+  const list = items.filter(it => {
+    if (F.disc !== 'all' && it.discipline !== F.disc) return false;
+    if (F.setting !== 'all' && it.setting !== F.setting) return false;
+    if (F.status !== 'all' && it.status !== F.status) return false;
+    if (F.disc !== 'all') {
+      const i = gIdx(it.discipline, it.grade);
+      if (F.min !== '' && i < +F.min) return false;
+      if (F.max !== '' && i > +F.max) return false;
+    }
+    if (q) {
+      const hay = [it.title, it.description, it.place, it.grade].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const byDate = (a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt - b.createdAt);
+  const dOrd = { boulder: 0, sport: 1 };
+  const byGrade = (a, b) => (dOrd[a.discipline] - dOrd[b.discipline]) || (gIdx(a.discipline, a.grade) - gIdx(b.discipline, b.grade));
+  switch (F.sort) {
+    case 'old': list.sort(byDate); break;
+    case 'hard': list.sort((a, b) => (dOrd[a.discipline] - dOrd[b.discipline]) || -byGrade(a, b) || byDate(b, a)); break;
+    case 'easy': list.sort((a, b) => byGrade(a, b) || byDate(b, a)); break;
+    case 'az': list.sort((a, b) => a.title.localeCompare(b.title)); break;
+    default: list.sort((a, b) => byDate(b, a));
+  }
+  return list;
+}
+
+function hardest(disc) {
+  const pool = items.filter(i => i.discipline === disc);
+  const sent = pool.filter(i => i.status === 'sent');
+  const use = sent.length ? sent : pool;
+  if (!use.length) return null;
+  return use.reduce((a, b) => gIdx(disc, b.grade) > gIdx(disc, a.grade) ? b : a).grade;
+}
+
+function renderStats() {
+  const s = $('#stats');
+  const stat = (v, l) => el('div', { class: 'stat' }, el('b', { text: v }), el('span', { text: l }));
+  s.replaceChildren(
+    stat(String(items.length), 'climbs'),
+    stat(String(items.filter(i => i.status === 'sent').length), 'sent'),
+    stat(hardest('boulder') || '–', 'top bloc'),
+    stat(hardest('sport') || '–', 'top sport')
+  );
+}
+
+function card(it) {
+  const img = el('img', { src: it.thumb || PLACEHOLDER, alt: '', loading: 'lazy', class: it.thumb ? null : 'ph' });
+  const thumb = el('button', { class: 'thumb', type: 'button', 'aria-label': `Play ${it.title}`, onclick: () => openPlayer(it) },
+    img,
+    el('span', { class: 'play' }, el('i')),
+    gradeBadge(it.discipline, it.grade),
+    it.duration ? el('span', { class: 'dur', text: fmtDur(it.duration) }) : null
+  );
+  const metaBits = [it.place, fmtDate(it.date), it.attempts ? `${it.attempts} ${it.attempts == 1 ? 'try' : 'tries'}` : null].filter(Boolean);
+  return el('article', { class: 'card panel' },
+    thumb,
+    el('div', { class: 'body' },
+      el('div', { class: 'tags' },
+        el('span', { class: 'tag', text: it.discipline === 'sport' ? 'Sport' : 'Boulder' }),
+        el('span', { class: 'tag', text: it.setting === 'outdoor' ? 'Outdoor' : 'Gym' }),
+        el('span', { class: 'tag ' + it.status, text: it.status === 'sent' ? 'Sent' : 'Project' })
+      ),
+      el('h3', { text: it.title }),
+      metaBits.length ? el('div', { class: 'meta', text: metaBits.join(' · ') }) : null,
+      it.description ? el('p', { class: 'desc', text: it.description }) : null,
+      el('div', { class: 'actions' },
+        el('button', { class: 'btn ghost sm', type: 'button', text: 'Edit', onclick: () => openForm(it) }),
+        el('button', { class: 'btn danger sm', type: 'button', text: 'Del', onclick: () => removeItem(it) })
+      )
+    )
+  );
+}
+
+const DEF = { q: '', disc: 'all', setting: 'all', status: 'all', min: '', max: '', sort: 'new' };
+function syncRings() { $$('.ring[data-k]').forEach(r => { const k = r.dataset.k; r.classList.toggle('active', String(F[k]).trim() !== DEF[k]); }); }
+function render() {
+  renderStats(); syncRings();
+  const list = filtered();
+  $('#grid').replaceChildren(...list.map(card));
+  $('#count').textContent = items.length ? `${list.length} / ${items.length} climbs` : '';
+  const empty = $('#empty');
+  if (!items.length) {
+    empty.hidden = false;
+    $('#emptyTitle').textContent = 'NO CLIMBS YET';
+    $('#emptyText').textContent = 'Upload your first send or project. Drop a video anywhere on the page or hit the button.';
+    $('#emptyBtn').hidden = false;
+  } else if (!list.length) {
+    empty.hidden = false;
+    $('#emptyTitle').textContent = 'NOTHING MATCHES';
+    $('#emptyText').textContent = 'No climbs fit these filters. Loosen them or hit RESET.';
+    $('#emptyBtn').hidden = true;
+  } else empty.hidden = true;
+}
+
+/* ---------- toolbar ---------- */
+function fillRange() {
+  const lo = $('#fMin'), hi = $('#fMax');
+  if (F.disc === 'all') {
+    lo.replaceChildren(el('option', { value: '', text: 'ANY' })); hi.replaceChildren(el('option', { value: '', text: 'ANY' }));
+    lo.disabled = hi.disabled = true; F.min = F.max = '';
+    $('#rangeLbl').textContent = 'GRADE RANGE (PICK DISCIPLINE)';
+    return;
+  }
+  const opts = () => [el('option', { value: '', text: 'ANY' }), ...SCALES[F.disc].map((g, i) => el('option', { value: String(i), text: g }))];
+  lo.replaceChildren(...opts()); hi.replaceChildren(...opts());
+  lo.disabled = hi.disabled = false; F.min = F.max = '';
+  $('#rangeLbl').textContent = `GRADE RANGE (${SCALE_NAME[F.disc]})`;
+}
+$('#q').addEventListener('input', e => { F.q = e.target.value; render(); });
+$('#fDisc').addEventListener('change', e => { F.disc = e.target.value; fillRange(); render(); });
+$('#fMin').addEventListener('change', e => { F.min = e.target.value; render(); });
+$('#fMax').addEventListener('change', e => { F.max = e.target.value; render(); });
+$('#fSetting').addEventListener('change', e => { F.setting = e.target.value; render(); });
+$('#fStatus').addEventListener('change', e => { F.status = e.target.value; render(); });
+$('#fSort').addEventListener('change', e => { F.sort = e.target.value; render(); });
+$('#resetBtn').addEventListener('click', () => {
+  Object.assign(F, { q: '', disc: 'all', setting: 'all', status: 'all', min: '', max: '', sort: 'new' });
+  $('#q').value = ''; $('#fDisc').value = 'all'; $('#fSetting').value = 'all'; $('#fStatus').value = 'all'; $('#fSort').value = 'new';
+  fillRange(); render();
+});
+
+/* ---------- night mode ---------- */
+function applyNight(b) {
+  Scene.setNight(b); PLACEHOLDER = Scene.snapshot();
+  $('#nightBtn').textContent = b ? 'DAY' : 'NIGHT';
+  prefs.set('night', b);
+}
+let night = prefs.get('night', false);
+$('#nightBtn').addEventListener('click', () => { night = !night; applyNight(night); render(); });
+
+/* ---------- dialogs: shared ---------- */
+const formDlg = $('#formDlg'), playDlg = $('#playDlg'), confirmDlg = $('#confirmDlg');
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+[formDlg, playDlg].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+const anyOpen = () => formDlg.open || playDlg.open || confirmDlg.open;
+
+function confirmBox(msg) {
+  return new Promise(res => {
+    $('#cMsg').textContent = msg; confirmDlg.returnValue = '';
+    confirmDlg.addEventListener('close', () => res(confirmDlg.returnValue === 'yes'), { once: true });
+    confirmDlg.showModal();
+  });
+}
+
+/* ---------- add / edit form ---------- */
+const form = $('#climbForm');
+let editing = null, pendingFile = null, pendingThumb = null, thumbJob = null;
+const radio = n => form.querySelector(`input[name="${n}"]:checked`).value;
+const setRadio = (n, v) => { const r = form.querySelector(`input[name="${n}"][value="${v}"]`); if (r) r.checked = true; };
+function fillGrades(disc, keep) {
+  const s = $('#fGrade');
+  s.replaceChildren(...SCALES[disc].map(g => el('option', { value: g, text: g })));
+  s.value = SCALES[disc].includes(keep) ? keep : DEFAULT_GRADE[disc];
+  $('#gradeLbl').textContent = `GRADE (${SCALE_NAME[disc]})`;
+}
+function placeLabel() { $('#placeLbl').textContent = radio('setting') === 'outdoor' ? 'CRAG / AREA' : 'GYM NAME'; }
+$$('input[name="disc"]', form).forEach(r => r.addEventListener('change', () => fillGrades(radio('disc'), $('#fGrade').value)));
+$$('input[name="setting"]', form).forEach(r => r.addEventListener('change', placeLabel));
+
+function showDrop(s) {
+  const img = $('#dropThumb');
+  if (s && (s.thumb || s.thumb === null)) { img.src = s.thumb || PLACEHOLDER; img.hidden = false; img.style.imageRendering = s.thumb ? '' : 'pixelated'; }
+  else img.hidden = true;
+  const t = $('#dropText');
+  if (s) t.textContent = s.text; else { t.replaceChildren('DROP VIDEO HERE', el('br'), 'OR CLICK TO BROWSE'); }
+  $('#dropInfo').textContent = s ? s.info : 'MP4 · MOV · WEBM · saved only in this browser';
+}
+
+function openForm(item, file) {
+  editing = item || null; pendingFile = null; pendingThumb = null; thumbJob = null;
+  form.reset(); $('#formErr').textContent = '';
+  $('#formTitle').textContent = item ? 'EDIT CLIMB' : 'NEW CLIMB';
+  const lastDisc = prefs.get('disc', 'boulder');
+  const it = item || {
+    title: '', description: '', discipline: lastDisc, grade: DEFAULT_GRADE[lastDisc],
+    setting: prefs.get('setting', 'gym'), place: prefs.get('place', ''), date: today(), status: 'project', attempts: ''
+  };
+  $('#fTitle').value = it.title; $('#fDesc').value = it.description || '';
+  setRadio('disc', it.discipline); fillGrades(it.discipline, it.grade);
+  setRadio('setting', it.setting); placeLabel();
+  $('#fPlace').value = it.place || ''; $('#fDate').value = it.date || '';
+  setRadio('status', it.status); $('#fAttempts').value = it.attempts || '';
+  showDrop(item ? { thumb: item.thumb || null, text: 'CURRENT VIDEO', info: [item.fileName, fmtSize(item.size), fmtDur(item.duration)].filter(Boolean).join(' · ') + ' — click or drop to replace' } : null);
+  const sb = $('#saveBtn'); sb.disabled = false; sb.textContent = 'SAVE';
+  if (playDlg.open) playDlg.close();
+  formDlg.showModal();
+  if (file) setFile(file); else (item ? $('#fTitle') : $('#drop')).focus();
+}
+
+const isVideo = f => f && (/^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv|avi|3gp|ogv)$/i.test(f.name));
+async function setFile(file) {
+  if (!file) return;
+  if (!isVideo(file)) { $('#formErr').textContent = "That doesn't look like a video file."; return; }
+  pendingFile = file; pendingThumb = null; $('#formErr').textContent = '';
+  showDrop({ text: file.name, info: fmtSize(file.size) + ' · making preview…' });
+  const job = thumbJob = makeThumb(file);
+  const r = await job;
+  if (thumbJob !== job) return;
+  pendingThumb = r;
+  showDrop({ thumb: r.thumb || null, text: file.name, info: [fmtSize(file.size), fmtDur(r.duration)].filter(Boolean).join(' · ') + (r.thumb ? '' : ' · no preview (this browser may not play this format)') });
+}
+const drop = $('#drop'), fileIn = $('#fFile');
+drop.addEventListener('click', () => fileIn.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } });
+fileIn.addEventListener('change', () => { setFile(fileIn.files[0]); fileIn.value = ''; });
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); setFile(e.dataTransfer.files[0]); });
+
+/* drop a video anywhere on the page */
+window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e => {
+  if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (formDlg.open) setFile(f);
+  else if (!anyOpen()) openForm(null, f);
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = m => { $('#formErr').textContent = m; };
+  const title = $('#fTitle').value.trim();
+  if (!editing && !pendingFile) return err('Pick a video first.');
+  if (!title) { $('#fTitle').focus(); return err('Give the climb a title.'); }
+  const att = parseInt($('#fAttempts').value, 10);
+  const sb = $('#saveBtn'); sb.disabled = true; sb.textContent = 'SAVING…';
+  const wasEditing = !!editing;
+  try {
+    const now = Date.now();
+    const meta = Object.assign({}, editing || {}, {
+      id: editing ? editing.id : uid(),
+      title,
+      description: $('#fDesc').value.trim(),
+      discipline: radio('disc'),
+      grade: $('#fGrade').value,
+      setting: radio('setting'),
+      place: $('#fPlace').value.trim(),
+      date: $('#fDate').value || today(),
+      status: radio('status'),
+      attempts: att > 0 ? att : null,
+      createdAt: editing ? editing.createdAt : now,
+      updatedAt: now
+    });
+    if (pendingFile) {
+      const info = pendingThumb || await thumbJob || {};
+      Object.assign(meta, { thumb: info.thumb || null, duration: info.duration || null, fileName: pendingFile.name, size: pendingFile.size, mime: pendingFile.type || '' });
+    }
+    await DB.save(meta, pendingFile);
+    const i = items.findIndex(x => x.id === meta.id);
+    if (i >= 0) items[i] = meta; else items.push(meta);
+    prefs.set('disc', meta.discipline); prefs.set('setting', meta.setting); prefs.set('place', meta.place);
+    formDlg.close();
+    render();
+    toast(wasEditing ? 'CLIMB UPDATED' : 'CLIMB SAVED');
+    keepStorage();
+  } catch (ex) {
+    err(ex && ex.name === 'QuotaExceededError' ? 'Not enough browser storage for this video. Free some disk space or delete old clips.' : 'Could not save: ' + (ex && ex.message || ex));
+    sb.disabled = false; sb.textContent = 'SAVE';
+  }
+});
+
+/* ---------- player ---------- */
+const pv = $('#pVideo');
+let playing = null, playUrl = null;
+function setSpeed(s) { pv.playbackRate = s; $$('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === s)); }
+$$('[data-speed]').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
+$('#loopBtn').addEventListener('click', () => { pv.loop = !pv.loop; $('#loopBtn').classList.toggle('on', pv.loop); });
+pv.addEventListener('error', () => {
+  if (pv.getAttribute('src')) $('#pErr').textContent = "This browser can't play this video format. iPhone .mov (HEVC) clips often need converting to MP4 (H.264), or try Safari/Edge.";
+});
+
+function renderInfo(it) {
+  const metaBits = [it.place, fmtDate(it.date), it.attempts ? `${it.attempts} ${it.attempts == 1 ? 'try' : 'tries'}` : null, fmtDur(it.duration), fmtSize(it.size)].filter(Boolean);
+  $('#pInfo').replaceChildren(
+    el('div', { class: 'row' },
+      gradeBadge(it.discipline, it.grade),
+      el('span', { class: 'tag', text: it.discipline === 'sport' ? 'Sport · French' : 'Boulder · Font' }),
+      el('span', { class: 'tag', text: it.setting === 'outdoor' ? 'Outdoor' : 'Gym' }),
+      el('span', { class: 'tag ' + it.status, text: it.status === 'sent' ? 'Sent' : 'Project' })
+    ),
+    metaBits.length ? el('div', { class: 'meta', text: metaBits.join(' · ') }) : null,
+    it.description ? el('p', { class: 'desc', text: it.description }) : null
+  );
+}
+
+async function openPlayer(it) {
+  playing = it;
+  $('#pTitle').textContent = it.title; $('#pErr').textContent = '';
+  renderInfo(it); setSpeed(1); pv.loop = false; $('#loopBtn').classList.remove('on');
+  const dl = $('#pDownload'); dl.removeAttribute('href'); dl.hidden = true;
+  playDlg.showModal();
+  try {
+    const blob = await DB.video(it.id);
+    if (playing !== it || !playDlg.open) return;
+    if (!blob) { $('#pErr').textContent = 'Video data is missing for this climb.'; return; }
+    playUrl = URL.createObjectURL(blob);
+    pv.src = playUrl;
+    dl.href = playUrl; dl.download = it.fileName || (it.title.replace(/[^\w\- ]+/g, '').trim() || 'climb') + '.mp4'; dl.hidden = false;
+    pv.play().catch(() => {});
+  } catch (e) { $('#pErr').textContent = 'Could not load video: ' + (e && e.message || e); }
+}
+playDlg.addEventListener('close', () => {
+  pv.pause(); pv.removeAttribute('src'); pv.load();
+  if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
+});
+$('#pEdit').addEventListener('click', () => { if (playing) openForm(playing); });
+$('#pDelete').addEventListener('click', () => { if (playing) removeItem(playing); });
+
+/* ---------- delete ---------- */
+async function removeItem(it) {
+  const ok = await confirmBox(`Delete "${it.title}"? The video will be removed from this browser for good.`);
+  if (!ok) return;
+  try {
+    await DB.del(it.id);
+    items = items.filter(x => x.id !== it.id);
+    if (playDlg.open && playing && playing.id === it.id) playDlg.close();
+    render(); toast('CLIMB DELETED'); updateStorage();
+  } catch (e) { toast('DELETE FAILED'); }
+}
+
+/* ---------- storage info ---------- */
+async function updateStorage() {
+  const s = $('#storage');
+  if (!navigator.storage || !navigator.storage.estimate) return;
+  try {
+    const e = await navigator.storage.estimate();
+    const p = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+    s.textContent = `Stored in this browser only · ${fmtSize(e.usage || 0)} used of ~${fmtSize(e.quota || 0)}${p ? ' · protected from auto-cleanup' : ''}`;
+  } catch (e) {}
+}
+async function keepStorage() {
+  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {}
+  updateStorage();
+}
+
+/* ---------- misc wiring ---------- */
+$('#addBtn').addEventListener('click', () => openForm());
+$('#emptyBtn').addEventListener('click', () => openForm());
+document.addEventListener('keydown', e => {
+  if (anyOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openForm(); }
+  if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+});
+
+/* ---------- boot ---------- */
+if (night) applyNight(true);
+fillRange();
+render();
+DB.all().then(list => { items = list || []; render(); updateStorage(); }).catch(e => {
+  const b = $('#banner'); b.hidden = false;
+  b.textContent = "This browser blocked local storage, so videos can't be saved here (private/incognito windows often do this). Open the file in a normal window of Chrome, Edge or Firefox. " + (e && e.message ? '(' + e.message + ')' : '');
+});
+})();
+</script>
+</body>
+</html>
