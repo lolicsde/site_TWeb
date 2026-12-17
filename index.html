@@ -148,7 +148,9 @@ dialog::backdrop{background:rgba(4,16,9,.8)}
 .drop .h{font-size:10px;line-height:1.7;word-break:break-all}
 .drop .muted{font-size:20px;margin-top:6px}
 
-.player video{width:100%;max-height:64vh;background:#000;display:block}
+.player video,.player .pimg{width:100%;max-height:64vh;background:#000;display:block}
+.player .pimg{object-fit:contain}
+.thumb .play i.view{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h4v1H3zM2 1h1v1H2zM7 1h1v1H7zM1 2h1v4H1zM8 2h1v4H8zM2 6h1v1H2zM7 6h1v1H7zM3 7h4v1H3zM8 7h1v1H8zM9 8h1v1H9zM10 9h1v1h-1zM11 10h1v2h-1z' fill='%239be34b'/%3E%3Cpath d='M2 2h6v4H2zM3 1h4v6H3z' fill='%23e6ffc4' fill-opacity='.35'/%3E%3C/svg%3E") center/contain no-repeat}
 .pctl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:14px}
 .pctl .lbl{margin:0 6px 0 0}
 .pinfo{display:flex;flex-direction:column;gap:10px}
@@ -241,11 +243,11 @@ dialog::backdrop{background:rgba(4,16,9,.8)}
 
   <section id="empty" class="empty panel" hidden>
     <p class="h" id="emptyTitle">NO CLIMBS YET</p>
-    <p id="emptyText">Upload your first send or project. Drop a video anywhere on the page or hit the button.</p>
-    <button class="btn" id="emptyBtn" type="button">+ UPLOAD VIDEO</button>
+    <p id="emptyText">Upload your first send or project. Drop a video or photo anywhere on the page or hit the button.</p>
+    <button class="btn" id="emptyBtn" type="button">+ UPLOAD VIDEO / PHOTO</button>
   </section>
 
-  <div class="footer"><span id="storage">Videos are stored only in this browser on this computer.</span></div>
+  <div class="footer"><span id="storage">Videos and photos are stored only in this browser on this computer.</span></div>
 </div>
 
 <!-- Add / edit -->
@@ -257,15 +259,15 @@ dialog::backdrop{background:rgba(4,16,9,.8)}
     </div>
     <div class="dlg-body grid2">
       <div class="full">
-        <span class="lbl">VIDEO</span>
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose video file">
+        <span class="lbl">VIDEO / PHOTO</span>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose video or photo file">
           <img id="dropThumb" alt="" hidden>
           <div>
-            <div class="h" id="dropText">DROP VIDEO HERE<br>OR CLICK TO BROWSE</div>
-            <div class="muted" id="dropInfo">MP4 · MOV · WEBM</div>
+            <div class="h" id="dropText">DROP VIDEO OR PHOTO HERE<br>OR CLICK TO BROWSE</div>
+            <div class="muted" id="dropInfo">MP4 · MOV · WEBM · JPG · PNG · WEBP</div>
           </div>
         </div>
-        <input type="file" id="fFile" accept="video/*" hidden>
+        <input type="file" id="fFile" accept="video/*,image/*" hidden>
       </div>
       <div class="full">
         <label class="lbl" for="fTitle">TITLE *</label>
@@ -330,8 +332,9 @@ dialog::backdrop{background:rgba(4,16,9,.8)}
     <button type="button" class="btn ghost sm" data-close aria-label="Close">X</button>
   </div>
   <video id="pVideo" controls playsinline></video>
+  <img id="pImg" class="pimg" alt="" hidden>
   <div class="dlg-body">
-    <div class="pctl">
+    <div class="pctl" id="pCtl">
       <span class="lbl">SPEED</span>
       <button class="btn ghost sm" data-speed="0.25" type="button">0.25X</button>
       <button class="btn ghost sm" data-speed="0.5" type="button">0.5X</button>
@@ -778,6 +781,34 @@ function makeThumb(blob) {
   });
 }
 
+function makeImageThumb(blob) {
+  return new Promise(res => {
+    const img = new Image();
+    const url = URL.createObjectURL(blob);
+    let finished = false;
+    const finish = thumb => { if (finished) return; finished = true; clearTimeout(to); URL.revokeObjectURL(url); res({ thumb, duration: null }); };
+    const to = setTimeout(() => finish(null), 10000);
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return finish(null);
+        const sc = Math.min(1, 480 / Math.max(w, h));
+        const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        finish(c.toDataURL('image/jpeg', .78));
+      } catch (e) { finish(null); }
+    };
+    img.onerror = () => finish(null);
+    img.src = url;
+  });
+}
+
+/* ---------- media kind ---------- */
+const isImage = f => f && (/^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|avif|bmp|heic|heif)$/i.test(f.name));
+const isVideo = f => f && (/^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv|avi|3gp|ogv)$/i.test(f.name));
+const kindOf = it => it.kind || (/^image\//.test(it.mime || '') ? 'image' : 'video');
+const KIND_WORD = { video: 'video', image: 'photo' };
+
 /* ---------- state ---------- */
 let items = [];
 const F = { q: '', disc: 'all', setting: 'all', status: 'all', min: '', max: '', sort: 'new' };
@@ -839,11 +870,13 @@ function renderStats() {
 
 function card(it) {
   const img = el('img', { src: it.thumb || PLACEHOLDER, alt: '', loading: 'lazy', class: it.thumb ? null : 'ph' });
-  const thumb = el('button', { class: 'thumb', type: 'button', 'aria-label': `Play ${it.title}`, onclick: () => openPlayer(it) },
+  const isImg = kindOf(it) === 'image';
+  const thumb = el('button', { class: 'thumb', type: 'button', 'aria-label': `${isImg ? 'View' : 'Play'} ${it.title}`, onclick: () => openPlayer(it) },
     img,
-    el('span', { class: 'play' }, el('i')),
+    el('span', { class: 'play' }, el('i', { class: isImg ? 'view' : null })),
     gradeBadge(it.discipline, it.grade),
-    it.duration ? el('span', { class: 'dur', text: fmtDur(it.duration) }) : null
+    isImg ? el('span', { class: 'dur', text: 'PHOTO' })
+      : it.duration ? el('span', { class: 'dur', text: fmtDur(it.duration) }) : null
   );
   const metaBits = [it.place, fmtDate(it.date), it.attempts ? `${it.attempts} ${it.attempts == 1 ? 'try' : 'tries'}` : null].filter(Boolean);
   return el('article', { class: 'card panel' },
@@ -876,7 +909,7 @@ function render() {
   if (!items.length) {
     empty.hidden = false;
     $('#emptyTitle').textContent = 'NO CLIMBS YET';
-    $('#emptyText').textContent = 'Upload your first send or project. Drop a video anywhere on the page or hit the button.';
+    $('#emptyText').textContent = 'Upload your first send or project. Drop a video or photo anywhere on the page or hit the button.';
     $('#emptyBtn').hidden = false;
   } else if (!list.length) {
     empty.hidden = false;
@@ -938,7 +971,7 @@ function confirmBox(msg) {
 
 /* ---------- add / edit form ---------- */
 const form = $('#climbForm');
-let editing = null, pendingFile = null, pendingThumb = null, thumbJob = null;
+let editing = null, pendingFile = null, pendingKind = null, pendingThumb = null, thumbJob = null;
 const radio = n => form.querySelector(`input[name="${n}"]:checked`).value;
 const setRadio = (n, v) => { const r = form.querySelector(`input[name="${n}"][value="${v}"]`); if (r) r.checked = true; };
 function fillGrades(disc, keep) {
@@ -956,12 +989,12 @@ function showDrop(s) {
   if (s && (s.thumb || s.thumb === null)) { img.src = s.thumb || PLACEHOLDER; img.hidden = false; img.style.imageRendering = s.thumb ? '' : 'pixelated'; }
   else img.hidden = true;
   const t = $('#dropText');
-  if (s) t.textContent = s.text; else { t.replaceChildren('DROP VIDEO HERE', el('br'), 'OR CLICK TO BROWSE'); }
-  $('#dropInfo').textContent = s ? s.info : 'MP4 · MOV · WEBM · saved only in this browser';
+  if (s) t.textContent = s.text; else { t.replaceChildren('DROP VIDEO OR PHOTO HERE', el('br'), 'OR CLICK TO BROWSE'); }
+  $('#dropInfo').textContent = s ? s.info : 'MP4 · MOV · WEBM · JPG · PNG · WEBP · saved only in this browser';
 }
 
 function openForm(item, file) {
-  editing = item || null; pendingFile = null; pendingThumb = null; thumbJob = null;
+  editing = item || null; pendingFile = null; pendingKind = null; pendingThumb = null; thumbJob = null;
   form.reset(); $('#formErr').textContent = '';
   $('#formTitle').textContent = item ? 'EDIT CLIMB' : 'NEW CLIMB';
   const lastDisc = prefs.get('disc', 'boulder');
@@ -974,24 +1007,24 @@ function openForm(item, file) {
   setRadio('setting', it.setting); placeLabel();
   $('#fPlace').value = it.place || ''; $('#fDate').value = it.date || '';
   setRadio('status', it.status); $('#fAttempts').value = it.attempts || '';
-  showDrop(item ? { thumb: item.thumb || null, text: 'CURRENT VIDEO', info: [item.fileName, fmtSize(item.size), fmtDur(item.duration)].filter(Boolean).join(' · ') + ' — click or drop to replace' } : null);
+  showDrop(item ? { thumb: item.thumb || null, text: kindOf(item) === 'image' ? 'CURRENT PHOTO' : 'CURRENT VIDEO', info: [item.fileName, fmtSize(item.size), fmtDur(item.duration)].filter(Boolean).join(' · ') + ' — click or drop to replace' } : null);
   const sb = $('#saveBtn'); sb.disabled = false; sb.textContent = 'SAVE';
   if (playDlg.open) playDlg.close();
   formDlg.showModal();
   if (file) setFile(file); else (item ? $('#fTitle') : $('#drop')).focus();
 }
 
-const isVideo = f => f && (/^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv|avi|3gp|ogv)$/i.test(f.name));
 async function setFile(file) {
   if (!file) return;
-  if (!isVideo(file)) { $('#formErr').textContent = "That doesn't look like a video file."; return; }
-  pendingFile = file; pendingThumb = null; $('#formErr').textContent = '';
+  const kind = isImage(file) ? 'image' : isVideo(file) ? 'video' : null;
+  if (!kind) { $('#formErr').textContent = "That doesn't look like a video or photo file."; return; }
+  pendingFile = file; pendingKind = kind; pendingThumb = null; $('#formErr').textContent = '';
   showDrop({ text: file.name, info: fmtSize(file.size) + ' · making preview…' });
-  const job = thumbJob = makeThumb(file);
+  const job = thumbJob = kind === 'image' ? makeImageThumb(file) : makeThumb(file);
   const r = await job;
   if (thumbJob !== job) return;
   pendingThumb = r;
-  showDrop({ thumb: r.thumb || null, text: file.name, info: [fmtSize(file.size), fmtDur(r.duration)].filter(Boolean).join(' · ') + (r.thumb ? '' : ' · no preview (this browser may not play this format)') });
+  showDrop({ thumb: r.thumb || null, text: file.name, info: [fmtSize(file.size), fmtDur(r.duration)].filter(Boolean).join(' · ') + (r.thumb ? '' : ` · no preview (this browser may not ${kind === 'image' ? 'show' : 'play'} this format)`) });
 }
 const drop = $('#drop'), fileIn = $('#fFile');
 drop.addEventListener('click', () => fileIn.click());
@@ -1015,7 +1048,7 @@ form.addEventListener('submit', async e => {
   e.preventDefault();
   const err = m => { $('#formErr').textContent = m; };
   const title = $('#fTitle').value.trim();
-  if (!editing && !pendingFile) return err('Pick a video first.');
+  if (!editing && !pendingFile) return err('Pick a video or photo first.');
   if (!title) { $('#fTitle').focus(); return err('Give the climb a title.'); }
   const att = parseInt($('#fAttempts').value, 10);
   const sb = $('#saveBtn'); sb.disabled = true; sb.textContent = 'SAVING…';
@@ -1038,7 +1071,7 @@ form.addEventListener('submit', async e => {
     });
     if (pendingFile) {
       const info = pendingThumb || await thumbJob || {};
-      Object.assign(meta, { thumb: info.thumb || null, duration: info.duration || null, fileName: pendingFile.name, size: pendingFile.size, mime: pendingFile.type || '' });
+      Object.assign(meta, { kind: pendingKind, thumb: info.thumb || null, duration: info.duration || null, fileName: pendingFile.name, size: pendingFile.size, mime: pendingFile.type || '' });
     }
     await DB.save(meta, pendingFile);
     const i = items.findIndex(x => x.id === meta.id);
@@ -1049,14 +1082,17 @@ form.addEventListener('submit', async e => {
     toast(wasEditing ? 'CLIMB UPDATED' : 'CLIMB SAVED');
     keepStorage();
   } catch (ex) {
-    err(ex && ex.name === 'QuotaExceededError' ? 'Not enough browser storage for this video. Free some disk space or delete old clips.' : 'Could not save: ' + (ex && ex.message || ex));
+    err(ex && ex.name === 'QuotaExceededError' ? 'Not enough browser storage for this file. Free some disk space or delete old clips.' : 'Could not save: ' + (ex && ex.message || ex));
     sb.disabled = false; sb.textContent = 'SAVE';
   }
 });
 
 /* ---------- player ---------- */
-const pv = $('#pVideo');
+const pv = $('#pVideo'), pImg = $('#pImg');
 let playing = null, playUrl = null;
+pImg.addEventListener('error', () => {
+  if (pImg.getAttribute('src')) $('#pErr').textContent = "This browser can't display this image format. iPhone .heic photos often need converting to JPG, or try Safari.";
+});
 function setSpeed(s) { pv.playbackRate = s; $$('[data-speed]').forEach(b => b.classList.toggle('on', +b.dataset.speed === s)); }
 $$('[data-speed]').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.speed)));
 $('#loopBtn').addEventListener('click', () => { pv.loop = !pv.loop; $('#loopBtn').classList.toggle('on', pv.loop); });
@@ -1080,22 +1116,24 @@ function renderInfo(it) {
 
 async function openPlayer(it) {
   playing = it;
+  const isImg = kindOf(it) === 'image', word = KIND_WORD[kindOf(it)];
   $('#pTitle').textContent = it.title; $('#pErr').textContent = '';
   renderInfo(it); setSpeed(1); pv.loop = false; $('#loopBtn').classList.remove('on');
+  pv.hidden = isImg; $('#pCtl').hidden = isImg; pImg.hidden = !isImg; pImg.alt = isImg ? it.title : '';
   const dl = $('#pDownload'); dl.removeAttribute('href'); dl.hidden = true;
   playDlg.showModal();
   try {
     const blob = await DB.video(it.id);
     if (playing !== it || !playDlg.open) return;
-    if (!blob) { $('#pErr').textContent = 'Video data is missing for this climb.'; return; }
+    if (!blob) { $('#pErr').textContent = `${word[0].toUpperCase() + word.slice(1)} data is missing for this climb.`; return; }
     playUrl = URL.createObjectURL(blob);
-    pv.src = playUrl;
-    dl.href = playUrl; dl.download = it.fileName || (it.title.replace(/[^\w\- ]+/g, '').trim() || 'climb') + '.mp4'; dl.hidden = false;
-    pv.play().catch(() => {});
-  } catch (e) { $('#pErr').textContent = 'Could not load video: ' + (e && e.message || e); }
+    dl.href = playUrl; dl.download = it.fileName || (it.title.replace(/[^\w\- ]+/g, '').trim() || 'climb') + (isImg ? '.jpg' : '.mp4'); dl.hidden = false;
+    if (isImg) pImg.src = playUrl;
+    else { pv.src = playUrl; pv.play().catch(() => {}); }
+  } catch (e) { $('#pErr').textContent = `Could not load ${word}: ` + (e && e.message || e); }
 }
 playDlg.addEventListener('close', () => {
-  pv.pause(); pv.removeAttribute('src'); pv.load();
+  pv.pause(); pv.removeAttribute('src'); pv.load(); pImg.removeAttribute('src');
   if (playUrl) { URL.revokeObjectURL(playUrl); playUrl = null; }
 });
 $('#pEdit').addEventListener('click', () => { if (playing) openForm(playing); });
@@ -1103,7 +1141,7 @@ $('#pDelete').addEventListener('click', () => { if (playing) removeItem(playing)
 
 /* ---------- delete ---------- */
 async function removeItem(it) {
-  const ok = await confirmBox(`Delete "${it.title}"? The video will be removed from this browser for good.`);
+  const ok = await confirmBox(`Delete "${it.title}"? The ${KIND_WORD[kindOf(it)]} will be removed from this browser for good.`);
   if (!ok) return;
   try {
     await DB.del(it.id);
@@ -1145,7 +1183,7 @@ fillRange();
 render();
 DB.all().then(list => { items = list || []; render(); updateStorage(); }).catch(e => {
   const b = $('#banner'); b.hidden = false;
-  b.textContent = "This browser blocked local storage, so videos can't be saved here (private/incognito windows often do this). Open the file in a normal window of Chrome, Edge or Firefox. " + (e && e.message ? '(' + e.message + ')' : '');
+  b.textContent = "This browser blocked local storage, so videos and photos can't be saved here (private/incognito windows often do this). Open the file in a normal window of Chrome, Edge or Firefox. " + (e && e.message ? '(' + e.message + ')' : '');
 });
 })();
 </script>
